@@ -1,11 +1,6 @@
-#
-# Example of picking and saving text content with FilePicker.
-#
-# Run this example with:
-#    uv run flet run --web main.py
-#
-import flet as ft
 import base64
+import flet as ft
+
 
 def main(page: ft.Page):
     selected_file_name = ft.Text("No file selected")
@@ -16,8 +11,10 @@ def main(page: ft.Page):
         max_lines=14,
     )
     save_status = ft.Text()
+    current_filename = "flet_text_content.txt"
 
     async def pick_text_file(_: ft.Event[ft.Button]):
+        nonlocal current_filename
         files = await ft.FilePicker().pick_files(
             allow_multiple=False,
             with_data=True,
@@ -27,10 +24,14 @@ def main(page: ft.Page):
         if not files:
             selected_file_name.value = "Selection cancelled"
             selected_file_content.value = ""
+            save_status.value = ""
+            page.update()
             return
 
         selected = files[0]
+        current_filename = selected.name or "flet_text_content.txt"
         selected_file_name.value = f"Selected: {selected.name} ({selected.size} bytes)"
+        save_status.value = ""
 
         if selected.name.lower().endswith((".jpg", ".jpeg", ".png")):
             if selected.bytes:
@@ -43,15 +44,18 @@ def main(page: ft.Page):
                 selected.bytes.decode("utf-8", errors="replace") if selected.bytes else ""
             )
 
-        save_status.value = ""
-        #page.update()
+        page.update()
 
     async def save_text_file(_: ft.Event[ft.Button]):
-        file_name = "flet_text_content.txt"
+        file_name = (
+            current_filename
+            if current_filename.lower().endswith((".txt", ".md"))
+            else "flet_text_content.txt"
+        )
         file_path = await ft.FilePicker().save_file(
             file_name=file_name,
             file_type=ft.FilePickerFileType.CUSTOM,
-            allowed_extensions=["txt"],
+            allowed_extensions=["txt", "md"],
             src_bytes=selected_file_content.value.encode("utf-8"),
         )
         if page.web:
@@ -60,6 +64,7 @@ def main(page: ft.Page):
             save_status.value = (
                 f"Saved to: {file_path}" if file_path else "Save cancelled"
             )
+        page.update()
 
     page.add(
         ft.SafeArea(
