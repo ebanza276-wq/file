@@ -45,19 +45,19 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
+      - name: Accept Android SDK licenses (if required by flet-cli)
+        run: |
+          yes | flutter doctor --android-licenses || true
+
       - name: Flet Build Web
         run: |
           set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          BASE_URL="/${REPO_NAME}/"
-          echo "PROJECT_BASE_URL: ${BASE_URL}"
+          echo "PROJECT_BASE_URL: /${REPO_NAME}/"
           flutter config --no-analytics
           flet --version
-          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash || true
-          if [ ! -f "build/web/index.html" ]; then
-            echo "Fallback: flutter build web"
-            flutter build web --base-href "${BASE_URL}" --pwa-strategy none
-          fi
+          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash
+          ls -la build/web
 
       - name: Clean up conflicting files
         run: |
