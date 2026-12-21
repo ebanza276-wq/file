@@ -37,7 +37,7 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install flet flet-cli==1.1.4
 
       - name: Setup Flutter ${{ env.FLUTTER_VERSION }}
         uses: subosito/flutter-action@v2
@@ -45,10 +45,10 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
 
-      - name: Prepare Android SDK & Flutter env
+      - name: Configure Flutter for Web
         run: |
           flutter config --no-analytics
-          yes | flutter doctor --android-licenses >/dev/null 2>&1 || true
+          flutter precache --web
           flutter doctor -v || true
 
       - name: Flet Build Web
@@ -56,8 +56,8 @@ jobs:
           set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           echo "PROJECT_BASE_URL: /${REPO_NAME}/"
-          flet --version
-          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash -v
+          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash --flutter-path /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/flutter || \
+          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash
 
       - name: Clean up conflicting files
         run: |
