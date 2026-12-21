@@ -47,10 +47,13 @@ jobs:
 
       - name: Flet Build Web
         run: |
+          set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          echo "PROJECT_BASE_URL: ${REPO_NAME}"
+          BASE_URL="/${REPO_NAME}"
+          echo "PROJECT_BASE_URL: ${BASE_URL}"
           flutter config --no-analytics
-          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash
+          flet --version
+          flet build web --yes --base-url "${BASE_URL}" --route-url-strategy hash
 
       - name: Clean up conflicting files
         run: |
