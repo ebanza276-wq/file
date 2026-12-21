@@ -49,11 +49,15 @@ jobs:
         run: |
           set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
-          BASE_URL="/${REPO_NAME}"
+          BASE_URL="/${REPO_NAME}/"
           echo "PROJECT_BASE_URL: ${BASE_URL}"
           flutter config --no-analytics
           flet --version
-          flet build web --yes --base-url "${BASE_URL}" --route-url-strategy hash
+          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash || true
+          if [ ! -f "build/web/index.html" ]; then
+            echo "Fallback: flutter build web"
+            flutter build web --base-href "${BASE_URL}" --pwa-strategy none
+          fi
 
       - name: Clean up conflicting files
         run: |
