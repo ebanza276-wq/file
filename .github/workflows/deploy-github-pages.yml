@@ -55,8 +55,13 @@ jobs:
           set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           echo "PROJECT_BASE_URL: /${REPO_NAME}/"
-          flet build web --help
-          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash 2>&1
+          flet build web \
+            --yes \
+            --skip-flutter-doctor \
+            --log-format plain \
+            -vv \
+            --base-url "${REPO_NAME}" \
+            --route-url-strategy hash
 
       - name: Clean up conflicting files
         run: |
