@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: "pages"
+  group: "pages-${{ github.ref }}"
   cancel-in-progress: false
 
 env:
@@ -55,7 +55,21 @@ jobs:
           set -e
           rm -rf /tmp/flet_build_src
           mkdir -p /tmp/flet_build_src/flet_web_app
-          rsync -a --exclude='.git' --exclude='build' /home/runner/work/file/file/ /tmp/flet_build_src/flet_web_app/
+          if command -v rsync >/dev/null 2>&1; then
+            rsync -a --exclude='.git' --exclude='.github' --exclude='build' "${GITHUB_WORKSPACE}/" /tmp/flet_build_src/flet_web_app/
+          else
+            python - <<'EOF'
+          import os, shutil
+          src = os.environ["GITHUB_WORKSPACE"]
+          dst = "/tmp/flet_build_src/flet_web_app"
+          shutil.copytree(
+              src,
+              dst,
+              dirs_exist_ok=True,
+              ignore=shutil.ignore_patterns(".git", ".github", "build"),
+          )
+          EOF
+          fi
           if [ -f /tmp/flet_build_src/flet_web_app/pyproject.toml ]; then
             python - <<'EOF'
           from pathlib import Path
@@ -89,12 +103,13 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          name: web-build-artifact
+          name: web-build-artifact-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/web
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    if: github.event_name == 'push'
 
     permissions:
       pages: write
@@ -110,7 +125,6 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: github.event_name == 'push'
         uses: actions/deploy-pages@v4.0.5
         with:
-          artifact_name: web-build-artifact
+          artifact_name: web-build-artifact-${{ github.run_id }}-${{ github.run_attempt }}
