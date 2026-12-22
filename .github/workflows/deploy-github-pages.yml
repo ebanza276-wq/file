@@ -50,18 +50,36 @@ jobs:
           flutter config --no-analytics
           flutter precache --web
 
+      - name: Prepare isolated build directory (avoid 'file' package collision)
+        run: |
+          set -e
+          rm -rf /tmp/flet_build_src
+          mkdir -p /tmp/flet_build_src/flet_web_app
+          rsync -a --exclude='.git' --exclude='build' /home/runner/work/file/file/ /tmp/flet_build_src/flet_web_app/
+          if [ -f /tmp/flet_build_src/flet_web_app/pyproject.toml ]; then
+            python - <<'EOF'
+          from pathlib import Path
+          p = Path("/tmp/flet_build_src/flet_web_app/pyproject.toml")
+          text = p.read_text(encoding="utf-8")
+          text = text.replace('name = "file"', 'name = "flet_web_app"')
+          p.write_text(text, encoding="utf-8")
+          EOF
+          fi
+
       - name: Flet Build Web
         run: |
           set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           echo "PROJECT_BASE_URL: /${REPO_NAME}/"
-          flet build web \
+          flet build web /tmp/flet_build_src/flet_web_app \
             --yes \
             --skip-flutter-doctor \
             --log-format plain \
             -vv \
             --base-url "${REPO_NAME}" \
             --route-url-strategy hash
+          mkdir -p build/web
+          cp -r /tmp/flet_build_src/flet_web_app/build/web/. build/web/
 
       - name: Clean up conflicting files
         run: |
