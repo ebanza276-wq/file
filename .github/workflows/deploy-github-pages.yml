@@ -37,7 +37,7 @@ jobs:
       - name: Install Python Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install flet flet-cli==1.1.4
+          pip install -r requirements.txt
 
       - name: Setup Flutter ${{ env.FLUTTER_VERSION }}
         uses: subosito/flutter-action@v2
@@ -49,15 +49,14 @@ jobs:
         run: |
           flutter config --no-analytics
           flutter precache --web
-          flutter doctor -v || true
 
       - name: Flet Build Web
         run: |
           set -e
           REPO_NAME="${GITHUB_REPOSITORY#*/}"
           echo "PROJECT_BASE_URL: /${REPO_NAME}/"
-          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash --flutter-path /opt/hostedtoolcache/flutter/stable-3.47.9-x64/flutter/bin/flutter || \
-          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash
+          flet build web --help
+          flet build web --yes --base-url "${REPO_NAME}" --route-url-strategy hash 2>&1
 
       - name: Clean up conflicting files
         run: |
